@@ -1,0 +1,81 @@
+2(b) Switch and router configuration, minimum effort
+====================================================
+
+1. DEVICES
+----------
+Drag in 1 Router (2911), 2 Switches (2960) and 4 PCs.
+
+
+2. CABLES
+---------
+Pick the Copper Straight-Through cable (solid black line):
+
+   From              To
+   PC0               Switch0 Fa0/1
+   PC1               Switch0 Fa0/2
+   PC2               Switch1 Fa0/1
+   PC3               Switch1 Fa0/2
+   Switch0 Gig0/1    Router0 Gig0/0
+   Switch1 Gig0/1    Router0 Gig0/1
+
+You can use the lightning bolt for the 4 PC cables. Connect the two router
+cables manually, because the router ports must match the IPs below.
+
+
+3. PC IPs
+---------
+Each PC -> Desktop -> IP Configuration:
+
+   PC     IP              Gateway
+   PC0    192.168.1.10    192.168.1.1
+   PC1    192.168.1.11    192.168.1.1
+   PC2    192.168.2.10    192.168.2.1
+   PC3    192.168.2.11    192.168.2.1
+
+The mask is 255.255.255.0 for all of them.
+
+
+4. ROUTER: click Router0 -> CLI
+-------------------------------
+If it asks "Would you like to enter the initial configuration dialog?",
+type no and press Enter. Then paste all of this at once:
+
+enable
+configure terminal
+interface gigabitEthernet 0/0
+ip address 192.168.1.1 255.255.255.0
+no shutdown
+exit
+interface gigabitEthernet 0/1
+ip address 192.168.2.1 255.255.255.0
+no shutdown
+end
+
+
+5. SWITCH PORT ASSIGNMENT: click Switch0 -> CLI and paste
+---------------------------------------------------------
+enable
+configure terminal
+interface range fastEthernet 0/1 - 2
+switchport mode access
+exit
+end
+show interfaces status
+
+Do the same on Switch1. "interface range" sets both ports in one go instead
+of repeating the commands for each port.
+
+
+6. TEST from PC0 -> Command Prompt
+----------------------------------
+ping 192.168.1.11
+ping 192.168.2.10
+
+The first is the same LAN; the second goes through the router to the other
+LAN. If the first ping to the other LAN times out, run it again; it works
+once the router learns the MAC address.
+
+
+7. SHOW THE MAC TABLE: on a switch CLI
+--------------------------------------
+show mac address-table

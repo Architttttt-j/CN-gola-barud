@@ -1,0 +1,54 @@
+2(a) Small network + networking commands
+========================================
+
+PACKET TRACER PART (about 5 minutes)
+------------------------------------
+1. Add devices: drag in 1 Switch (2960) and 3 PCs.
+
+2. Connect them: pick the lightning bolt (auto cable) under Connections.
+   Click a PC, then the switch, and repeat for each PC.
+   The cable type and ports are picked for you.
+
+3. Assign IPs: click each PC -> Desktop -> IP Configuration:
+
+   PC     IP              Mask
+   PC0    192.168.1.1     255.255.255.0
+   PC1    192.168.1.2     255.255.255.0
+   PC2    192.168.1.3     255.255.255.0
+
+   The mask fills in automatically when you click its box.
+
+4. Ping: PC0 -> Desktop -> Command Prompt:
+
+   ping 192.168.1.2
+
+   Replies mean the network works. Wait until the cable dots turn green
+   before pinging, or the first ping may time out.
+
+Wireless (only if the examiner asks):
+   Add an AccessPoint-PT and cable it to the switch.
+   Click a Laptop -> Physical tab, turn the power off, drag out the Ethernet
+   card, drag in WPC300N, and turn the power back on.
+   It connects to the access point by itself; give it IP 192.168.1.4.
+
+
+COMMANDS, ON YOUR REAL PC'S COMMAND PROMPT
+------------------------------------------
+These need no setup:
+
+   Command                       What it shows
+   ipconfig / ipconfig /all      your IP, mask, gateway and MAC address
+   ping google.com               whether a host is reachable, and the round-trip time
+   tracert google.com            every router hop on the way to the host
+   pathping google.com           the hops plus packet loss at each one (takes ~1 min)
+   arp -a                        IP-to-MAC table of devices on your LAN
+   netstat -an                   all open connections and listening ports
+   nbtstat -n                    NetBIOS names of your PC
+   nslookup google.com           DNS lookup: domain to IP
+   route print                   your PC's routing table
+   nmap 192.168.1.1              open ports on a host
+
+- nmap isn't built into Windows; install it from nmap.org, or skip it if it
+  isn't on the lab PC.
+- ifconfig and traceroute are the Linux versions of ipconfig and tracert;
+  you only need the Windows ones here.

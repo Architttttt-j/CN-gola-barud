@@ -1,0 +1,126 @@
+Single-Area OSPFv2, minimum effort (2 routers, 2 switches, 4 PCs)
+=================================================================
+
+PC0 -+                                                +- PC2
+     Switch0 -- Router0 ========== Router1 -- Switch1
+PC1 -+      192.168.1.0    10.0.0.0    192.168.2.0    +- PC3
+                     (all networks in Area 0)
+
+
+1. DEVICES
+----------
+Drag in 2 Routers (2911), 2 Switches (2960) and 4 PCs.
+
+
+2. CABLES
+---------
+   From              To              Cable
+   PC0               Switch0         lightning bolt (auto)
+   PC1               Switch0         lightning bolt (auto)
+   PC2               Switch1         lightning bolt (auto)
+   PC3               Switch1         lightning bolt (auto)
+   Switch0 Gig0/1    Router0 Gig0/0  Copper Straight-Through
+   Router0 Gig0/1    Router1 Gig0/1  Copper Cross-Over (dashed line)
+   Switch1 Gig0/1    Router1 Gig0/0  Copper Straight-Through
+
+Connect the three router cables manually so the ports match the IPs below.
+The router-to-router link needs Cross-Over, because both ends are the same
+kind of device.
+
+
+3. PC IPs
+---------
+Each PC -> Desktop -> IP Configuration. Mask is 255.255.255.0 for all.
+
+   PC     IP              Gateway
+   PC0    192.168.1.10    192.168.1.1
+   PC1    192.168.1.11    192.168.1.1
+   PC2    192.168.2.10    192.168.2.1
+   PC3    192.168.2.11    192.168.2.1
+
+
+4. Router0: click Router0 -> CLI
+--------------------------------
+If it asks "initial configuration dialog?", type no. Then paste:
+
+enable
+configure terminal
+hostname Router0
+interface gigabitEthernet 0/0
+ip address 192.168.1.1 255.255.255.0
+no shutdown
+exit
+interface gigabitEthernet 0/1
+ip address 10.0.0.1 255.255.255.0
+no shutdown
+exit
+router ospf 1
+network 192.168.1.0 0.0.0.255 area 0
+network 10.0.0.0 0.0.0.255 area 0
+end
+
+
+5. Router1: click Router1 -> CLI
+--------------------------------
+enable
+configure terminal
+hostname Router1
+interface gigabitEthernet 0/0
+ip address 192.168.2.1 255.255.255.0
+no shutdown
+exit
+interface gigabitEthernet 0/1
+ip address 10.0.0.2 255.255.255.0
+no shutdown
+exit
+router ospf 1
+network 192.168.2.0 0.0.0.255 area 0
+network 10.0.0.0 0.0.0.255 area 0
+end
+
+What the OSPF commands do:
+- router ospf 1     : starts OSPF. 1 is the process ID; it is local to the
+                      router and doesn't have to match on both routers.
+- network <net> <wildcard> area 0
+                    : runs OSPF on the interfaces in that network and puts
+                      them in Area 0 (the backbone). Single-area means every
+                      network uses area 0.
+- 0.0.0.255         : the wildcard mask = 255.255.255.255 - subnet mask
+                      (255.255.255.255 - 255.255.255.0 = 0.0.0.255).
+
+
+6. VERIFY (on either router's CLI)
+----------------------------------
+show ip ospf neighbor
+   Shows the other router as a neighbor with state FULL. FULL means the
+   two routers have exchanged their full link-state databases.
+
+show ip route
+   Routes marked O were learned through OSPF. For example, Router0 shows
+   "O 192.168.2.0 [110/2] via 10.0.0.2": 110 is OSPF's administrative
+   distance and 2 is the cost.
+
+show ip protocols
+   Shows OSPF process 1, the router ID and the networks it advertises.
+
+
+7. TEST from PC0 -> Command Prompt
+----------------------------------
+ping 192.168.2.10
+tracert 192.168.2.10
+
+Wait about 40 seconds after setting up OSPF before pinging, until
+"show ip ospf neighbor" shows FULL. The first ping may time out; run it
+again. tracert shows the path: 192.168.1.1 (Router0), then 10.0.0.2 (Router1),
+then the PC.
+
+To show the examiner why OSPF matters: before the "router ospf 1" block,
+ping 192.168.2.10 from PC0 fails, because Router0 doesn't know about the
+192.168.2.0 network. After OSPF, it works.
+
+RIP vs OSPF (viva):
+- RIP is distance-vector and uses hop count (max 15); OSPF is link-state
+  and uses cost (based on bandwidth).
+- RIP shares its whole table every 30 s; OSPF sends updates only when
+  something changes, so it converges faster.
+- Administrative distance: RIP 120, OSPF 110 (OSPF is preferred).

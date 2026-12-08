@@ -1,0 +1,115 @@
+RIP routing, minimum effort (2 routers, 2 switches, 4 PCs)
+=========================================================
+
+PC0 -+                                                +- PC2
+     Switch0 -- Router0 ========== Router1 -- Switch1
+PC1 -+      192.168.1.0    10.0.0.0    192.168.2.0    +- PC3
+
+
+1. DEVICES
+----------
+Drag in 2 Routers (2911), 2 Switches (2960) and 4 PCs.
+
+
+2. CABLES
+---------
+   From              To              Cable
+   PC0               Switch0         lightning bolt (auto)
+   PC1               Switch0         lightning bolt (auto)
+   PC2               Switch1         lightning bolt (auto)
+   PC3               Switch1         lightning bolt (auto)
+   Switch0 Gig0/1    Router0 Gig0/0  Copper Straight-Through
+   Router0 Gig0/1    Router1 Gig0/1  Copper Cross-Over (dashed line)
+   Switch1 Gig0/1    Router1 Gig0/0  Copper Straight-Through
+
+Connect the three router cables manually so the ports match the IPs below.
+The router-to-router link needs Cross-Over, because both ends are the same
+kind of device.
+
+
+3. PC IPs
+---------
+Each PC -> Desktop -> IP Configuration. Mask is 255.255.255.0 for all.
+
+   PC     IP              Gateway
+   PC0    192.168.1.10    192.168.1.1
+   PC1    192.168.1.11    192.168.1.1
+   PC2    192.168.2.10    192.168.2.1
+   PC3    192.168.2.11    192.168.2.1
+
+
+4. Router0: click Router0 -> CLI
+--------------------------------
+If it asks "initial configuration dialog?", type no. Then paste:
+
+enable
+configure terminal
+hostname Router0
+interface gigabitEthernet 0/0
+ip address 192.168.1.1 255.255.255.0
+no shutdown
+exit
+interface gigabitEthernet 0/1
+ip address 10.0.0.1 255.255.255.0
+no shutdown
+exit
+router rip
+version 2
+no auto-summary
+network 192.168.1.0
+network 10.0.0.0
+end
+
+
+5. Router1: click Router1 -> CLI
+--------------------------------
+enable
+configure terminal
+hostname Router1
+interface gigabitEthernet 0/0
+ip address 192.168.2.1 255.255.255.0
+no shutdown
+exit
+interface gigabitEthernet 0/1
+ip address 10.0.0.2 255.255.255.0
+no shutdown
+exit
+router rip
+version 2
+no auto-summary
+network 192.168.2.0
+network 10.0.0.0
+end
+
+What the RIP commands do:
+- router rip        : starts RIP on the router.
+- version 2         : uses RIPv2, which sends subnet masks with its routes.
+- no auto-summary   : advertises the exact networks instead of merging them
+                      into bigger classful ones.
+- network ...       : lists the networks directly connected to this router,
+                      which RIP will share with the other router.
+
+
+6. VERIFY (on either router's CLI)
+----------------------------------
+show ip route
+   Routes marked R were learned through RIP. For example, Router0 shows
+   "R 192.168.2.0 [120/1] via 10.0.0.2": 120 is RIP's administrative
+   distance and 1 is the hop count.
+
+show ip protocols
+   Shows that RIP is running, its version, and the networks it advertises.
+
+
+7. TEST from PC0 -> Command Prompt
+----------------------------------
+ping 192.168.2.10
+tracert 192.168.2.10
+
+Wait about 30 seconds after setting up RIP before pinging, because routers
+share routes every 30 seconds. The first ping may time out; run it again.
+tracert shows the path: 192.168.1.1 (Router0), then 10.0.0.2 (Router1), then the PC.
+
+To show the examiner why RIP matters: before the "router rip" block,
+ping 192.168.2.10 from PC0 fails, because Router0 doesn't know about the
+192.168.2.0 network. After RIP, it works.
